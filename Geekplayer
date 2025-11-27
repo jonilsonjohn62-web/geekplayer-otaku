@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GeekPlayer — Otaku Edition</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: "Poppins", sans-serif;
+    background: url("fundo-otaku.jpg") center/cover no-repeat fixed; 
+    filter: brightness(1.1);
+    color: #fff;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(5px);
+  }
+
+  .container {
+    position: relative;
+    z-index: 2;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  h1 {
+    margin-bottom: 25px;
+    font-size: 45px;
+    text-shadow: 0 4px 12px #ff00ea;
+  }
+
+  /* PLAYER */
+  .player {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid #ff00ea55;
+    backdrop-filter: blur(20px);
+    padding: 25px;
+    border-radius: 25px;
+    box-shadow: 0 0 25px #ff00ea99;
+    margin-bottom: 30px;
+  }
+
+  .player img {
+    width: 180px;
+    height: 180px;
+    border-radius: 20px;
+    object-fit: cover;
+    box-shadow: 0 0 15px #ff00ea;
+    margin-bottom: 20px;
+  }
+
+  .titulo {
+    font-size: 28px;
+    font-weight: bold;
+  }
+
+  .artista {
+    font-size: 18px;
+    opacity: 0.8;
+    margin-bottom: 15px;
+  }
+
+  /* Favorito */
+  .fav-btn {
+    cursor: pointer;
+    font-size: 32px;
+    margin: 10px;
+    transition: 0.2s;
+  }
+
+  .fav-ativo {
+    color: #ff00ea;
+    text-shadow: 0 0 10px #ff00ea;
+  }
+
+  /* CONTROLES */
+  .controles {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+  }
+
+  .botao {
+    background: rgba(255,255,255,0.2);
+    padding: 15px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 24px;
+  }
+
+  /* FILTROS */
+  .filtros, .playlists {
+    margin: 20px 0;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  select, button {
+    padding: 10px 15px;
+    border-radius: 12px;
+    border: none;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* PLAYLIST */
+  .playlist {
+    margin-top: 20px;
+    text-align: left;
+  }
+
+  .playlist-item {
+    padding: 15px;
+    margin: 8px 0;
+    background: rgba(255,255,255,0.12);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .playlist-item:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  .ativa {
+    background: rgba(255,0,221,0.5) !important;
+  }
+
+  .fav-mini {
+    cursor: pointer;
+    font-size: 20px;
+    margin-left: 15px;
+  }
+
+  .fav-mini.active {
+    color: #ff00ea;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="overlay"></div>
+
+<div class="container">
+
+  <h1>🎧GeekPlayer🎧 🎌Otaku Edition 🎌</h1>
+
+  <!-- BOTÕES DE PLAYLIST -->
+  <div class="playlists">
+    <button onclick="trocarPlaylist('anime')">Anime</button>
+    <button onclick="trocarPlaylist('rock')">Rock</button>
+    <button onclick="trocarPlaylist('pop')">Pop</button>
+    <button onclick="trocarPlaylist('game')">Game OST</button>
+  </div>
+
+  <div class="player">
+    <img id="imgMusica" src="">
+    <div class="titulo" id="tituloMusica">Carregando...</div>
+    <div class="artista" id="artistaMusica">Aguarde</div>
+
+    <div id="favPlayer" class="fav-btn">♡</div>
+
+    <audio id="playerAudio">
+      <source id="srcMusica" src="" type="audio/mpeg">
+    </audio>
+
+    <div class="controles">
+      <div class="botao" onclick="voltar()">⏮️</div>
+      <div class="botao" onclick="playPause()">⏯️</div>
+      <div class="botao" onclick="proxima()">⏭️</div>
+    </div>
+  </div>
+
+  <h2>🎵 Playlist</h2>
+
+  <!-- FILTROS -->
+  <div class="filtros">
+    <select id="filtroEstilo" onchange="filtrarPlaylist()">
+      <option value="todos">🎶 Todos os Estilos</option>
+      <option value="favorites">⭐ Favoritos</option>
+    </select>
+  </div>
+
+  <div class="playlist" id="playlist"></div>
+
+</div>
+
+<script>
+/* ==========================
+   DADOS DAS PLAYLISTS
+========================== */
+const playlists = {
+  anime: [
+    { nome: "Fairy Tail Ending", artista: "Beverly — Endless Harmony", imagem: "fairy.jpg", arquivo: "fairy.mp3", estilo: "anime" },
+    { nome: "Evidence (Fairy Tail OP 7)", artista: "Daisuke", imagem: "FP4544-FAIRY-TAIL_1400x.jpg", arquivo: "フェアリーテイル_OP_7_-_EVIDENCE__Fairy_Tail_(256k).mp3", estilo: "anime" },
+    { nome: "Digimon Ending", artista: "Digimon Adventure", imagem: "Digimon.jpeg", arquivo: "Digimon_Adventure_-_Encerramento.mp3", estilo: "anime" }
+  ],
+  rock: [
+    { nome: "Zombie_-_The_Cranberries", artista: "The_Cranberries", imagem: "Zombie.jpg", arquivo: "Zombie_-_The_Cranberries.mp3" , estilo: "rock" },
+    { nome: "Bring_Me_To_Life", artista: "Evanesscence", imagem: "Evanescence.jpeg", arquivo: "Evanescence_Bring_Me_To_Life⚓.mp3", estilo: "rock" }
+  ],
+  pop: [
+    { nome: "lovely", artista: "Billie Eilish", imagem: "Billie.jpg", arquivo: "Billie_Eilish,_Khalid_-_lovely.mp3", estilo: "pop" },
+    { nome: "when_the_party_s_over", artista: "Billie Eilish", imagem: "Billi_E.jpg", arquivo: "Billie_Eilish_-_when_the_party_s_over.mp3", estilo: "pop" }
+  ],
+  game: [
+    { nome: "Zelda Theme", artista: "Koji Kondo", imagem: "zelda.jpg", arquivo: "zelda_theme.mp3", estilo: "game" }
+  ]
+};
+
+/* ==========================
+   VARIÁVEIS GLOBAIS
+========================== */
+let playlistAtual = playlists.anime;
+let indexAtual = 0;
+const audio = document.getElementById("playerAudio");
+let favoritos = JSON.parse(localStorage.getItem("favoritosGeekPlayer") || "[]");
+
+/* ==========================
+   FUNÇÕES DE PLAYER
+========================== */
+function carregarMusica(i) {
+  const m = playlistAtual[i];
+  document.getElementById("imgMusica").src = m.imagem;
+  document.getElementById("tituloMusica").textContent = m.nome;
+  document.getElementById("artistaMusica").textContent = m.artista;
+  document.getElementById("srcMusica").src = m.arquivo;
+  audio.load();
+  audio.play();
+  atualizarFavPlayer();
+  construirPlaylist();
+}
+
+function playPause() {
+  audio.paused ? audio.play() : audio.pause();
+}
+
+function proxima() {
+  indexAtual = (indexAtual + 1) % playlistAtual.length;
+  carregarMusica(indexAtual);
+}
+
+function voltar() {
+  indexAtual = (indexAtual - 1 + playlistAtual.length) % playlistAtual.length;
+  carregarMusica(indexAtual);
+}
+
+/* ==========================
+   FAVORITOS
+========================== */
+function salvarFavoritos() {
+  localStorage.setItem("favoritosGeekPlayer", JSON.stringify(favoritos));
+}
+
+function atualizarFavPlayer() {
+  const botao = document.getElementById("favPlayer");
+  const atual = playlistAtual[indexAtual].arquivo;
+  botao.classList.toggle("fav-ativo", favoritos.includes(atual));
+  botao.textContent = favoritos.includes(atual) ? "❤️" : "♡";
+  botao.onclick = () => {
+    if (favoritos.includes(atual)) {
+      favoritos = favoritos.filter(f => f !== atual);
+    } else {
+      favoritos.push(atual);
+    }
+    salvarFavoritos();
+    atualizarFavPlayer();
+    construirPlaylist();
+  };
+}
+
+/* ==========================
+   CONSTRUIR PLAYLIST
+========================== */
+function construirPlaylist(lista = playlistAtual) {
+  const container = document.getElementById("playlist");
+  container.innerHTML = "";
+
+  lista.forEach((m, i) => {
+    const item = document.createElement("div");
+    item.classList.add("playlist-item");
+    if (playlistAtual.indexOf(m) === indexAtual) item.classList.add("ativa");
+    item.innerHTML = `<span>${m.nome} — ${m.artista}</span>
+                      <span class="fav-mini ${favoritos.includes(m.arquivo) ? "active" : ""}">★</span>`;
+    item.onclick = () => { indexAtual = playlistAtual.indexOf(m); carregarMusica(indexAtual); };
+    item.querySelector(".fav-mini").onclick = (e) => {
+      e.stopPropagation();
+      if (favoritos.includes(m.arquivo)) favoritos = favoritos.filter(f => f !== m.arquivo);
+      else favoritos.push(m.arquivo);
+      salvarFavoritos();
+      construirPlaylist(lista);
+    };
+    container.appendChild(item);
+  });
+}
+
+/* ==========================
+   FILTROS
+========================== */
+function filtrarPlaylist() {
+  const filtro = document.getElementById("filtroEstilo").value;
+  if (filtro === "todos") construirPlaylist(playlistAtual);
+  else if (filtro === "favorites") construirPlaylist(playlistAtual.filter(m => favoritos.includes(m.arquivo)));
+  else construirPlaylist(playlistAtual.filter(m => m.estilo === filtro));
+}
+
+/* ==========================
+   TROCAR PLAYLIST
+========================== */
+function trocarPlaylist(nome) {
+  if (playlists[nome]) {
+    playlistAtual = playlists[nome];
+    indexAtual = 0;
+    document.getElementById("filtroEstilo").value = "todos";
+    construirPlaylist();
+    carregarMusica(indexAtual);
+  }
+}
+
+/* ==========================
+   INICIAR
+========================== */
+construirPlaylist();
+carregarMusica(0);
+</script>
+
+</body>
+</html>
